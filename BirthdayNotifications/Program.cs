@@ -49,4 +49,19 @@ var host = Host.CreateDefaultBuilder(args)
     })
     .Build();
 
+using (var scope = host.Services.CreateScope())
+{
+    var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    try
+    {
+        await dbContext.Database.MigrateAsync();
+        Console.WriteLine("Database migrations have been successfully applied.");
+    }
+    catch (Exception ex)
+    {
+        Console.WriteLine($"Error while applying migrations: {ex.Message}");
+        throw;
+    }
+}
+
 await host.RunAsync();

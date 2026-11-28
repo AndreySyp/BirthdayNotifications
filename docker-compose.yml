@@ -1,0 +1,36 @@
+services:
+  # PostgreSQL
+  db:
+    image: postgres:16-alpine
+    container_name: birthday_bot_db
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: birthday_bot
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # TelegramBot
+  bot:
+    build:
+      context: .
+      dockerfile: BirthdayNotifications/Dockerfile
+    container_name: birthday_bot_app
+    restart: always
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      - BotToken=${BOT_TOKEN}
+      - ConnectionStrings__Default=Host=db;Port=5432;Database=birthday_bot;Username=postgres;Password=${DB_PASSWORD}
+
+volumes:
+  postgres_data:
