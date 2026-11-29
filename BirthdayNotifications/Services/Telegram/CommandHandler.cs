@@ -29,11 +29,7 @@ public static class CommandHandler
                     cancellationToken: ct);
                 break;
             case BotCommands.TimeZone:
-                await botClient.SendMessage(
-                    chatId,
-                    "Выберите ваш часовой пояс:",
-                    replyMarkup: MenuBuilder.GetTimeZoneMenu(),
-                    cancellationToken: ct);
+                await MessageRenderer.ShowTimeZoneRegionsMenuAsync(botClient, chatId, ct);
                 break;
         }
     }

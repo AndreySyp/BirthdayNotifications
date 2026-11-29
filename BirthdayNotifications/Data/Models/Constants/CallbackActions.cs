@@ -4,6 +4,9 @@ public static class CallbackActions
 {
     #region TimeZone
     public const string TimeZonePrefix = "tz_";
+    public const string TimeZoneRegionPrefix = "tz_region_";
+    public const string TimeZonePagePrefix = "tz_page_";
+    public const string TimeZoneCustomInput = "tz_custom";
     #endregion TimeZone
 
     #region Rule

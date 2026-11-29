@@ -44,15 +44,7 @@ public class SchedulerBootstrapHostedService(
                 await _reminderScheduler.SchedulePersonRemindersAsync(person, timeZoneId, ct);
                 restoredTriggersCount += person.ReminderRules.Count(x => x.IsActive);
 
-                TimeZoneInfo userTz;
-                try
-                {
-                    userTz = TimeZoneInfo.FindSystemTimeZoneById(timeZoneId);
-                } catch
-                {
-                    userTz = TimeZoneInfo.Utc;
-                }
-
+                var userTz = TimeZoneHelper.GetTimeZoneInfo(timeZoneId);
                 var localNow = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, userTz);
                 var nowTime = TimeOnly.FromDateTime(localNow);
 

@@ -1,4 +1,5 @@
 ﻿using BirthdayNotifications.Data.Models.Constants;
+using BirthdayNotifications.Helpers;
 using BirthdayNotifications.Interfaces;
 using Telegram.Bot;
 using Telegram.Bot.Types.Enums;
@@ -205,6 +206,111 @@ public class MessageRenderer(IPersonRepository personRepository, IReminderRuleRe
             chatId,
             sb.ToString(),
             parseMode: ParseMode.Html,
+            replyMarkup: new InlineKeyboardMarkup(rows),
+            cancellationToken: ct);
+    }
+
+    public static async Task ShowTimeZoneRegionsMenuAsync(
+        ITelegramBotClient botClient,
+        long chatId,
+        CancellationToken ct)
+    {
+        var regions = TimeZoneProvider.GetRegions().ToList();
+        var rows = new List<InlineKeyboardButton[]>();
+
+        for (var i = 0; i < regions.Count; i += 2)
+        {
+            var row = new List<InlineKeyboardButton>
+            {
+                InlineKeyboardButton.WithCallbackData(regions[i], $"{CallbackActions.TimeZoneRegionPrefix}{regions[i]}")
+            };
+            if (i + 1 < regions.Count)
+            {
+                row.Add(
+                    InlineKeyboardButton.WithCallbackData(
+                        regions[i + 1],
+                        $"{CallbackActions.TimeZoneRegionPrefix}{regions[i + 1]}"));
+            }
+
+            rows.Add(row.ToArray());
+        }
+
+        rows.Add(
+            [InlineKeyboardButton.WithCallbackData("✏️ Ввести UTC вручную", CallbackActions.TimeZoneCustomInput)]);
+        rows.Add([InlineKeyboardButton.WithCallbackData("🔙 В главное меню", CallbackActions.MenuStart)]);
+
+        await botClient.SendMessage(
+            chatId,
+            "🌍 Выберите регион, в котором находится ваш город:",
+            replyMarkup: new InlineKeyboardMarkup(rows),
+            cancellationToken: ct);
+    }
+
+    public static async Task ShowTimeZoneListAsync(
+        ITelegramBotClient botClient,
+        long chatId,
+        string region,
+        int page,
+        CancellationToken ct)
+    {
+        var allZones = TimeZoneProvider.GetZones(region);
+        var groupedZones = allZones
+            .GroupBy(x => x.IanaId)
+            .Select(
+                x =>
+                {
+                    var flag = x.First().Flag;
+                    var cities = string.Join(", ", x.Select(z => z.City));
+                    var offsetStr = string.Empty;
+
+                    var tz = TimeZoneHelper.GetTimeZoneInfo(x.Key);
+                    var offset = tz.GetUtcOffset(DateTime.UtcNow);
+                    var sign = offset.TotalMinutes < 0 ? "-" : "+";
+                    var absOffset = offset.Duration();
+                    offsetStr = $" (UTC{sign}{absOffset.Hours:D2}:{absOffset.Minutes:D2})";
+
+                    return new { IanaId = x.Key, ButtonText = $"{flag} {cities}{offsetStr}" };
+                })
+            .ToList();
+
+        var pageSize = 8;
+        var totalPages = (int)Math.Ceiling((double)groupedZones.Count / pageSize);
+        if (totalPages == 0)
+        {
+            totalPages = 1;
+        }
+
+        var zonesToShow = groupedZones.Skip(page * pageSize).Take(pageSize).ToList();
+        var rows = new List<InlineKeyboardButton[]>();
+
+        foreach (var zone in zonesToShow)
+        {
+            rows.Add([InlineKeyboardButton.WithCallbackData(zone.ButtonText, $"{CallbackActions.TimeZonePrefix}{zone.IanaId}")]);
+        }
+
+        if (totalPages > 1)
+        {
+            var navRow = new List<InlineKeyboardButton>();
+            if (page > 0)
+            {
+                navRow.Add(InlineKeyboardButton.WithCallbackData("⬅️", $"{CallbackActions.TimeZonePagePrefix}{region}_{page - 1}"));
+            }
+
+            navRow.Add(InlineKeyboardButton.WithCallbackData($"{page + 1} / {totalPages}", CallbackActions.Ignore));
+            if (page < totalPages - 1)
+            {
+                navRow.Add(InlineKeyboardButton.WithCallbackData("➡️", $"{CallbackActions.TimeZonePagePrefix}{region}_{page + 1}"));
+            }
+
+            rows.Add(navRow.ToArray());
+        }
+
+        rows.Add([InlineKeyboardButton.WithCallbackData("✏️ Ввести UTC вручную", CallbackActions.TimeZoneCustomInput)]);
+        rows.Add([InlineKeyboardButton.WithCallbackData("🔙 Назад к регионам", CallbackActions.MenuTimeZone)]);
+
+        await botClient.SendMessage(
+            chatId,
+            $"🌍 Выберите ваш город (регион: {region}):",
             replyMarkup: new InlineKeyboardMarkup(rows),
             cancellationToken: ct);
     }

@@ -28,16 +28,8 @@ public class BirthdayReminderJob(IPersonRepository personRepository, IBotService
         }
 
         var tzString = await _personRepository.GetChatTimeZoneAsync(person.ChatId, ct);
-        TimeZoneInfo userTz;
-        try
-        {
-            userTz = TimeZoneInfo.FindSystemTimeZoneById(tzString);
-        }
-        catch
-        {
-            userTz = TimeZoneInfo.Utc;
-        }
 
+        var userTz = TimeZoneHelper.GetTimeZoneInfo(tzString);
         var localNow = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, userTz);
 
         if (!BirthdayHelper.IsTodayTheRightDay(person.BirthDate, rule.DaysBefore, localNow))

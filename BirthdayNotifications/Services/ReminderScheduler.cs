@@ -1,4 +1,5 @@
 ﻿using BirthdayNotifications.Data.Models.Entities;
+using BirthdayNotifications.Helpers;
 using BirthdayNotifications.Interfaces;
 using Quartz;
 
@@ -17,16 +18,7 @@ public class ReminderScheduler(ISchedulerFactory schedulerFactory) : IReminderSc
     public async Task SchedulePersonRemindersAsync(Person person, string timeZoneId, CancellationToken ct = default)
     {
         var scheduler = await _schedulerFactory.GetScheduler(ct);
-
-        TimeZoneInfo userTimeZone;
-        try
-        {
-            userTimeZone = TimeZoneInfo.FindSystemTimeZoneById(timeZoneId);
-        }
-        catch
-        {
-            userTimeZone = TimeZoneInfo.Utc;
-        }
+        var userTimeZone = TimeZoneHelper.GetTimeZoneInfo(timeZoneId);
 
         foreach (var rule in person.ReminderRules.Where(x => x.IsActive))
         {

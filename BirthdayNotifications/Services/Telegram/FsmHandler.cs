@@ -1,11 +1,13 @@
 ﻿using BirthdayNotifications.Data.Models.Constants;
 using BirthdayNotifications.Data.Models.Entities;
 using BirthdayNotifications.Data.Models.Fsm;
+using BirthdayNotifications.Helpers;
 using BirthdayNotifications.Interfaces;
 using BirthdayNotifications.Managers;
 using FluentValidation;
 using System.Globalization;
 using Telegram.Bot;
+using Telegram.Bot.Types.Enums;
 
 namespace BirthdayNotifications.Services.Telegram;
 
@@ -286,6 +288,62 @@ public class FsmHandler(
                         replyMarkup: MenuBuilder.GetCancelKeyboard(),
                         cancellationToken: ct);
                 }
+                break;
+
+            case UserStep.AwaitingCustomUtc:
+            {
+                if (!text.Any(char.IsDigit))
+                {
+                    await botClient.SendMessage(
+                        chatId,
+                        "❌ Ввод должен содержать цифры. Попробуйте, например: `+3` или `-5`:",
+                        parseMode: ParseMode.Markdown,
+                        replyMarkup: MenuBuilder.GetCancelKeyboard(),
+                        cancellationToken: ct);
+                    return;
+                }
+
+                var customTz = TimeZoneHelper.GetTimeZoneInfo(text);
+                var cleanInput = text.ToUpperInvariant()
+                    .Replace("UTC", string.Empty)
+                    .Replace("+", string.Empty)
+                    .Replace("-", string.Empty)
+                    .Replace(":", ".")
+                    .Replace(",", ".")
+                    .Trim();
+                if (customTz == TimeZoneInfo.Utc && cleanInput != "0" && cleanInput != "00" && cleanInput != "00.00")
+                {
+                    await botClient.SendMessage(
+                        chatId,
+                        "❌ Не удалось распознать часовой пояс. Попробуйте формат `+3` или `5.30`:",
+                        parseMode: ParseMode.Markdown,
+                        replyMarkup: MenuBuilder.GetCancelKeyboard(),
+                        cancellationToken: ct);
+                    return;
+                }
+
+                var savedTzString = text.ToUpperInvariant().Trim();
+                if (!savedTzString.StartsWith("UTC") && !savedTzString.StartsWith("+") && !savedTzString.StartsWith("-"))
+                {
+                    savedTzString = "+" + savedTzString;
+                }
+
+                if (!savedTzString.StartsWith("UTC"))
+                {
+                    savedTzString = "UTC" + savedTzString;
+                }
+
+                await _personRepository.SetChatTimeZoneAsync(chatId, savedTzString, ct);
+
+                var people = await _personRepository.GetByChatIdAsync(chatId, ct);
+                foreach (var item in people)
+                {
+                    await _reminderScheduler.ReschedulePersonRemindersAsync(item, savedTzString, ct);
+                }
+
+                _stateManager.Reset(chatId);
+                await botClient.SendMessage(chatId, $"✅ Часовой пояс сохранён как **{savedTzString}**. Все напоминания пересчитаны!", parseMode: ParseMode.Markdown, replyMarkup: MenuBuilder.GetMainMenu(), cancellationToken: ct);
+            }
                 break;
         }
     }

@@ -32,22 +32,4 @@ public static class MenuBuilder
                 [ InlineKeyboardButton.WithCallbackData("❌ Отмена", CallbackActions.MenuCancel) ]
             ]);
     }
-
-    public static InlineKeyboardMarkup GetTimeZoneMenu()
-    {
-        return new InlineKeyboardMarkup(
-            [
-                [
-                    InlineKeyboardButton.WithCallbackData( "🇷🇺 Москва (UTC+3)", $"{CallbackActions.TimeZonePrefix}Europe/Moscow"),
-                    InlineKeyboardButton.WithCallbackData( "🇷🇺 Новосибирск (UTC+7)", $"{CallbackActions.TimeZonePrefix}Asia/Novosibirsk")
-                ],
-                [
-                    InlineKeyboardButton.WithCallbackData( "🇰🇿 Алматы (UTC+5)", $"{CallbackActions.TimeZonePrefix}Asia/Almaty"),
-                    InlineKeyboardButton.WithCallbackData("🇺🇦 Киев (UTC+2)",$"{CallbackActions.TimeZonePrefix}Europe/Kyiv")
-                ],
-                [
-                    InlineKeyboardButton.WithCallbackData("🌍 UTC (Всемирное)", $"{CallbackActions.TimeZonePrefix}UTC")
-                ]
-            ]);
-    }
 }

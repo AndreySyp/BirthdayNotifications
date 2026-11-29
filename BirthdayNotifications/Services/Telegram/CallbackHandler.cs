@@ -79,10 +79,34 @@ public class CallbackHandler(
         // --- TIME ZONE ---
         if (data == CallbackActions.MenuTimeZone)
         {
+            await MessageRenderer.ShowTimeZoneRegionsMenuAsync(botClient, chatId, ct);
+            return;
+        }
+
+        if (data.StartsWith(CallbackActions.TimeZoneRegionPrefix))
+        {
+            var region = data[CallbackActions.TimeZoneRegionPrefix.Length..];
+            await MessageRenderer.ShowTimeZoneListAsync(botClient, chatId, region, 0, ct);
+            return;
+        }
+
+        if (data.StartsWith(CallbackActions.TimeZonePagePrefix))
+        {
+            var parts = data[CallbackActions.TimeZonePagePrefix.Length..].Split('_');
+            var region = parts[0];
+            var page = int.Parse(parts[1]);
+            await MessageRenderer.ShowTimeZoneListAsync(botClient, chatId, region, page, ct);
+            return;
+        }
+
+        if (data == CallbackActions.TimeZoneCustomInput)
+        {
+            state.Step = UserStep.AwaitingCustomUtc;
             await botClient.SendMessage(
                 chatId,
-                "Выберите ваш часовой пояс:",
-                replyMarkup: MenuBuilder.GetTimeZoneMenu(),
+                "Введите смещение от UTC.\nПримеры:\n`+3` или `-5`\n`5.30` (для получасовых поясов)\n`UTC+05:00`",
+                parseMode: ParseMode.Markdown,
+                replyMarkup: MenuBuilder.GetCancelKeyboard(),
                 cancellationToken: ct);
             return;
         }
